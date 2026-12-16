@@ -1,5 +1,46 @@
 # Change Log
 
+## 10.32.0 (2026-12-16)
+
+> [!WARNING]
+> If you are upgrading from an earlier version and provide a default data file with the `defaultDataFile` parameter, replace it with a data file of version 4, available at `https://sdk-config.kameleoon.eu/v4/<siteCode>`. A data file of an earlier version is ignored.
+
+### Features
+
+- Switched to version 4 of the SDK configuration, where the targeting conditions of a segment form a tree of nested `AND` / `OR` groups. If you provide a default data file with the `defaultDataFile` parameter, replace it with a data file of version 4, available at `https://sdk-config.kameleoon.eu/v4/<siteCode>`: a default data file of an earlier version is ignored.
+- A configuration of an earlier version is not supported in the client-side SDKs (JavaScript, React and React Native).
+- A configuration stored by an earlier SDK version (in the browser storage or the React Native storage) is discarded for the same reason. On the first start after the update, the SDK is ready only when a new configuration is fetched, or at once if a default data file of version 4 is provided.
+- The Cookie targeting condition now supports the "without taking the name into account" operator.
+- Reduced the default data file refresh interval (`dataFileRefreshInterval`) from 60 to 5 minutes.
+- Added the `fetchPolicy` parameter to [`getRemoteVisitorData`][getRemoteVisitorData] of `useData`. It allows skipping the request to the Data API when remote visitor data was already fetched for the visitor in the current visit. The time of the fetch is kept in the storage of the SDK, next to the visits, so the pages of a website share it, and so do the starts of a React Native app within a visit. A skipped call resolves to an empty array. The filter is not taken into account: a call is skipped even if the visitor's previous fetch used another filter. Available policies:
+  - `FetchPolicy.always()`: fetches on every call. This is the default.
+  - `FetchPolicy.perSession()`: fetches once per visit. A new visit starts when the visitor is active again after 30 minutes without activity.
+  - `FetchPolicy.maxAge(milliseconds)`: fetches only if the previous fetch in the current visit is older than the given number of milliseconds.
+
+### Patch Changes
+
+- Fixed an issue where an excluded targeting condition was met when its parameters were invalid (for example, an operator unknown to the SDK). Such a condition is now never met.
+- Fixed an issue where an excluded targeting condition was met when the SDK could not evaluate it. This applies to a condition with an invalid value (for example, an invalid regular expression), and to a condition that refers to a segment or a feature flag that cannot itself be evaluated. Such a condition is now not met when the value or the reference is needed for the visitor.
+- Fixed an issue where a targeting condition with an invalid version threw an error from the feature flag evaluation methods. Such a condition is now not met and an error is logged. The same applies to the App version condition when the app version of the visitor cannot be read: the condition is now not met for such a visitor.
+- Fixed the Custom data condition with a number operator or a range reading an empty value as `0`. Such a value is now skipped as a non-numeric one.
+- Fixed an issue where a `null` value of custom data or of a cookie made the Custom data or Cookie targeting condition fail, or matched a regular expression as the text `null`. Such a value is now ignored, and the other values decide. A `null` value given to `CustomData` with the `overwrite` parameter no longer makes `addData` throw.
+- Fixed the Page URL, Page title and Previous page targeting conditions taking a page viewed in an earlier visit as the latest one after `getRemoteVisitorData`.
+- Fixed a cookie value containing `=` being cut at it (for example, `token=abc=def` was read as `abc`) in `Cookie.fromString` and in the cookies of the page read by the Cookie targeting condition.
+- Fixed an issue in the Node.js SDK where the targeting conditions limited to the current visit (Conversions, Exclusive experiment, Target experiment, Target feature flag and Target personalization with the current visit scope, or a visit count below 2) also took into account what was assigned in the latest previous visit, after `getRemoteVisitorData`. The current visit now starts after the previous visits.
+- Fixed an issue where an error during a background update of the SDK configuration could stop a Node.js process as an unhandled promise rejection. Such an error is now logged.
+- The consent opt-out behavior of a configuration restored from the storage is now applied before the first configuration update.
+- Fixed an issue where the configuration was requested twice at start when the SDK started with a configuration it already had: the default data file, or, in the client-side SDKs, a stored configuration fetched within `dataFileCacheTtl`. It is now requested once, in the background.
+- Fixed an issue where a stored configuration which was up to date was requested again at every start when a default data file was provided. It is now updated only when it is due, as without a default data file.
+- Fixed an issue where, after a start with a default data file, the configuration updates of streaming were requested without their timestamp, so a cached configuration could be received, and were reported as polling updates. The deprecated `ConfigurationUpdate` event is now fired for them as well.
+- Fixed an issue where the visits of a visitor without other stored data were not stored (for example, in React Native without `@kameleoon/react-native-platform-analyzer`), so the visit targeting conditions did not know the current visit.
+- Fixed an issue where the default data file was ignored when the browser storage could not be read, for example when it is blocked by the privacy settings of the browser. The SDK is now ready at once with the default data file.
+- Fixed visitor activity in React Native being recorded only when the SDK was initialized and when the visitor changed, so using the app again after more than 30 minutes in the background did not start a new visit. As in the Android and iOS SDKs, the SDK now records visitor activity every minute while the app is in the foreground. This requires `@kameleoon/react-native-platform-analyzer` 1.1.0 or later as the platform analyzer; with an older one, the SDK logs a warning. A custom platform analyzer can implement the new optional `isVisitorActive()` method of `IPlatformAnalyzer`, which the SDK calls every minute; without it, visitor activity is recorded only when the SDK is initialized and when the visitor changes.
+- Fixed a visitor code (or other hashed value) containing an unpaired UTF-16 surrogate making variation assignment throw a `URIError`. The surrogate is now hashed as U+FFFD, like `TextEncoder` does.
+- Updated dependencies
+  - @kameleoon/javascript-sdk@4.30.0
+
+[getRemoteVisitorData]: https://docs.kameleoon.com/developer-docs/sdks/web-sdks/react-js-sdk#getremotevisitordata
+
 ## 10.31.0 (2026-11-25)
 
 ### Features
