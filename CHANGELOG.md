@@ -2,6 +2,9 @@
 
 ## 10.32.1 (2026-12-18)
 
+> [!WARNING]
+> If you are upgrading from an earlier version and provide a default data file with the `defaultDataFile` parameter, replace it with a data file of version 4, available at `https://sdk-config.kameleoon.eu/v4/<siteCode>`. A data file of an earlier version is ignored.
+
 ### Patch Changes
 
 - Fixed issues related to session merging when a user logged out and another user logged in for the same visitor:
